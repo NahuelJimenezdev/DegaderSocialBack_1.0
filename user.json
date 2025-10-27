@@ -1,0 +1,16 @@
+{
+  "primernombreUsuario": "Daniela",
+  "primerapellidoUsuario": "Ruiz",
+  "correoUsuario": "daniela.ruiz@example.com",
+  "contraseniaUsuario": "password123",
+  "fechaNacimientoUsuario": "1990-05-15T00:00:00.000Z",
+  "avatarUrl": "/avatars/default-blue.png",
+  "biografia": "Miembro activo de la comunidad",
+  "stats": {
+    "eventos": 0,
+    "publicaciones": 0,
+    "amigos": 1
+  },
+  "rolUsuario": "Miembro",
+  "estadoUsuario": "activo"
+}
