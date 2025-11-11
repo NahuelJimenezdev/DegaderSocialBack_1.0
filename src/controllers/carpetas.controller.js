@@ -31,7 +31,20 @@ const obtenerCarpetas = async (req, res) => {
 // Crear nueva carpeta
 const crearCarpeta = async (req, res) => {
   try {
-    const { nombre, descripcion, tipo, privacidad, compartirCon, area, iglesia } = req.body;
+    const {
+      nombre,
+      descripcion,
+      tipo,
+      privacidad,
+      compartirCon,
+      area,
+      iglesia,
+      ministerio,
+      visibilidadPorCargo,
+      visibilidadPorNivel,
+      visibilidadPorMinisterio,
+      visibilidadGeografica
+    } = req.body;
     const userId = req.userId;
 
     console.log(`📁 Creando carpeta "${nombre}" para usuario: ${userId}`);
@@ -73,8 +86,45 @@ const crearCarpeta = async (req, res) => {
       tipo: tipo || 'personal',
       privacidad: privacidad || 'privada',
       area: area ? new Types.ObjectId(area) : undefined,
-      iglesia: iglesia ? new Types.ObjectId(iglesia) : undefined
+      iglesia: iglesia ? new Types.ObjectId(iglesia) : undefined,
+      ministerio: ministerio ? new Types.ObjectId(ministerio) : undefined
     });
+
+    // Sistema de visibilidad por cargo
+    if (visibilidadPorCargo) {
+      nuevaCarpeta.visibilidadPorCargo = {
+        habilitado: visibilidadPorCargo.habilitado || false,
+        cargos: visibilidadPorCargo.cargos || []
+      };
+    }
+
+    // Sistema de visibilidad por nivel
+    if (visibilidadPorNivel) {
+      nuevaCarpeta.visibilidadPorNivel = {
+        habilitado: visibilidadPorNivel.habilitado || false,
+        niveles: visibilidadPorNivel.niveles || []
+      };
+    }
+
+    // Sistema de visibilidad por ministerio
+    if (visibilidadPorMinisterio) {
+      nuevaCarpeta.visibilidadPorMinisterio = {
+        habilitado: visibilidadPorMinisterio.habilitado || false,
+        ministerios: (visibilidadPorMinisterio.ministerios || []).map(id => new Types.ObjectId(id)),
+        soloResponsables: visibilidadPorMinisterio.soloResponsables || false
+      };
+    }
+
+    // Sistema de visibilidad geográfica
+    if (visibilidadGeografica) {
+      nuevaCarpeta.visibilidadGeografica = {
+        habilitado: visibilidadGeografica.habilitado || false,
+        pais: visibilidadGeografica.pais || undefined,
+        region: visibilidadGeografica.region || undefined,
+        municipio: visibilidadGeografica.municipio || undefined,
+        barrio: visibilidadGeografica.barrio || undefined
+      };
+    }
 
     // Si se especificaron usuarios para compartir
     if (compartirCon && Array.isArray(compartirCon)) {
@@ -90,8 +140,10 @@ const crearCarpeta = async (req, res) => {
     await nuevaCarpeta.populate([
       { path: 'propietario', select: 'primernombreUsuario primerapellidoUsuario correoUsuario' },
       { path: 'compartidaCon.usuario', select: 'primernombreUsuario primerapellidoUsuario correoUsuario' },
-      { path: 'area', select: 'nombre nivel' },
-      { path: 'iglesia', select: 'nombre ubicacion' }
+      { path: 'area', select: 'nombre nivel pais' },
+      { path: 'iglesia', select: 'nombre ubicacion' },
+      { path: 'ministerio', select: 'nombre iglesia' },
+      { path: 'visibilidadPorMinisterio.ministerios', select: 'nombre iglesia' }
     ]);
 
     console.log(`✅ Carpeta "${nombre}" creada exitosamente`);

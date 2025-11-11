@@ -49,6 +49,7 @@ const router = Router()
 router.get('/', controller.list)
 router.post('/', verifyToken, controller.create)
 router.get('/:id', controller.get)
+router.put('/:id', verifyToken, controller.update)
 
 const uploads = require('../controllers/grupos.uploads')
 // Subir/Eliminar avatar de grupo

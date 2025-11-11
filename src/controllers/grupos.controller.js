@@ -27,6 +27,8 @@ exports.get = async (req, res) => {
 
 exports.create = async (req, res) => {
   const payload = req.body
+  console.log('📥 Payload recibido en create grupo:', payload)
+  console.log('👤 Usuario autenticado:', req.user ? req.user._id : 'NO USER')
   // if user present, add as owner
   const g = new Grupo(payload)
   try {
@@ -55,7 +57,42 @@ exports.create = async (req, res) => {
     res.status(201).json(obj)
   } catch (err) {
     console.error('Error creating grupo:', err && err.message)
+    console.error('Error completo:', err)
+    // Manejar errores de validación de Mongoose
+    if (err.name === 'ValidationError') {
+      const errors = Object.values(err.errors).map(e => e.message)
+      return res.status(400).json({ error: 'Datos inválidos', detalles: errors })
+    }
     return res.status(500).json({ error: 'Error interno al crear grupo' })
+  }
+}
+
+exports.update = async (req, res) => {
+  const { id } = req.params
+  const { nombre, descripcion, tipo } = req.body
+  const user = req.user
+  if (!user) return res.status(401).json({ error: 'No autorizado' })
+
+  try {
+    const grupo = await Grupo.findById(id)
+    if (!grupo) return res.status(404).json({ error: 'Grupo no encontrado' })
+    if (!canManageGroup(user, grupo)) return res.status(403).json({ error: 'Permisos insuficientes' })
+
+    // Actualizar solo los campos permitidos
+    if (nombre !== undefined) grupo.nombre = nombre
+    if (descripcion !== undefined) grupo.descripcion = descripcion
+    if (tipo !== undefined && ['normal', 'fundacion', 'iglesia'].includes(tipo)) {
+      grupo.tipo = tipo
+    }
+
+    await grupo.save()
+
+    // Poblar y devolver grupo actualizado
+    const populated = await fetchGrupoWithOptionalPopulate(id)
+    res.json(populated || grupo)
+  } catch (err) {
+    console.error('Error updating grupo:', err && err.message)
+    return res.status(500).json({ error: 'Error interno al actualizar grupo' })
   }
 }
 
